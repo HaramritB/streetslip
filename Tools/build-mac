@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p Builds
+staging=$(mktemp -d "$PWD/Builds/package.XXXXXX")
+app="$staging/StreetSlip.app/Contents"
+mkdir -p "$app/MacOS" "$app/Resources/Runtime" "$PWD/Builds/CompilerCache"
+export CLANG_MODULE_CACHE_PATH="$PWD/Builds/CompilerCache"
+export DOTNET_CLI_HOME="$PWD/Builds/DotNetHome"
+export DOTNET_CLI_TELEMETRY_OPTOUT=1
+dotnet publish Native/StreetSlip.csproj --configuration Release --self-contained false --output "$app/Resources/Runtime" -p:NuGetAudit=false
+xcrun clang++ -std=c++17 -O2 -fobjc-arc -Wno-deprecated-declarations -dynamiclib Native/Renderer.mm Native/DriveHUD.mm Native/Window.mm -framework AppKit -framework SceneKit -framework QuartzCore -framework Metal -framework AVFoundation -framework GameController -o "$app/Resources/Runtime/libStreetSlipMetal.dylib"
+xcrun clang -O2 Native/Launcher.c -o "$app/MacOS/StreetSlip"
+ditto StreetSlip/Assets/Resources/Midtown "$app/Resources/Midtown"
+mkdir -p "$app/Resources/Notices"
+for notice in StreetSlip/Assets/StreamingAssets/Notices/*.txt; do
+    cp "$notice" "$app/Resources/Notices/"
+done
+cp Native/Info.plist "$app/Info.plist"
+codesign --force --sign - "$staging/StreetSlip.app"
+rsync -a --delete "$staging/StreetSlip.app/" "$PWD/Builds/StreetSlip.app/"
+rm -rf "$staging"
+echo "Built $PWD/Builds/StreetSlip.app"

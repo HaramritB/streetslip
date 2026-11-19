@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+case "${1:-}" in amp|claude|codex) agent=$1;; *) echo "Usage: Tools/agent amp|claude|codex" >&2; exit 2;; esac
+shift
+command -v "$agent" >/dev/null || { echo "$agent CLI is missing" >&2; exit 1; }
+git status -sb
+exec "$agent" "$@"

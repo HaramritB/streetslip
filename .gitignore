@@ -1,0 +1,14 @@
+.DS_Store
+StreetSlip/[Ll]ibrary/
+StreetSlip/[Tt]emp/
+StreetSlip/[Ll]ogs/
+StreetSlip/[Oo]bj/
+StreetSlip/[Uu]serSettings/
+StreetSlip/MemoryCaptures/
+StreetSlip/*.csproj
+StreetSlip/*.sln*
+Builds/
+**/bin/
+**/obj/
+*.xcuserstate
+__pycache__/

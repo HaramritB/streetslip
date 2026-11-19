@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup><Compile Include="../StreetSlip/Assets/Scripts/StreetLife.cs" Link="StreetLife.cs" />
+    <Compile Include="../StreetSlip/Assets/Scripts/DriveSession.cs" Link="DriveSession.cs" /><Compile Include="../StreetSlip/Assets/Scripts/MeshContent.cs" Link="MeshContent.cs" /></ItemGroup>
+</Project>

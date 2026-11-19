@@ -1,0 +1,27 @@
+StreetSlip — Midtown district asset credits
+
+BMW 1 Series M by Mike Pan. Public-domain model archived by Morgan McGuire.
+https://mikepan.com/bmw.html
+https://casual-effects.com/g3d/data10/research/model/bmw/info.js
+
+Adult characters and motions from Microsoft Rocketbox. See Rocketbox-MIT.txt.
+https://github.com/microsoft/Microsoft-Rocketbox
+
+Building footprints and street centerlines from NYC Open Data.
+https://data.cityofnewyork.us/d/5zhs-2jue
+https://data.cityofnewyork.us/d/inkn-q76z
+
+Modular Urban Apartments Facade by James Ray Cock. Asphalt 04 by Sergej
+Majboroda and Jenelle van Heerden. Shanghai Bund by Greg Zaal. Decor Shop
+and Cinema Lobby by Sergej Majboroda. Warm Restaurant Night by Greg Zaal
+and Jarod Guest. All six assets are available under CC0 from Poly Haven.
+https://polyhaven.com/license
+
+Upper-story masonry and office exterior photographs are adapted from Free Urban
+Textures by Scouser, CC0. The game includes a dusk colour grade and window lighting.
+https://opengameart.org/content/free-urban-textures-buildings-apartments-shop-fronts
+
+Self-Portrait (1887) by Vincent van Gogh, Art Institute of Chicago, Open Access.
+https://www.artic.edu/artworks/80607/self-portrait
+Apollo 11 lunar surface photograph AS11-40-5903 courtesy of NASA.
+https://images.nasa.gov/details/as11-40-5903

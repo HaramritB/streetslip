@@ -1,0 +1,4 @@
+# Unity writes empty serialized values with a trailing space.
+*.asset whitespace=-blank-at-eol
+*.mat whitespace=-blank-at-eol
+*.meta whitespace=-blank-at-eol
