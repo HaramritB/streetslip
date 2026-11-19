@@ -4,6 +4,8 @@ Drive a BMW 1 Series M through Times Square at dusk. The Seventh Avenue sprint s
 
 ![Seventh Avenue from the player's chase camera](Docs/Gameplay.jpg)
 
+[View the skyline from the driver’s look-around camera](Docs/Skyline.jpg).
+
 ## Play on this Mac
 
 Open `Builds/Unity/StreetSlip.app` in Finder. The Unity player includes the game assets and runtime. Select **Street Race** or **Free Roam** in the upper left corner. Accelerating starts the race clock.
@@ -14,6 +16,7 @@ Open `Builds/Unity/StreetSlip.app` in Finder. The Unity player includes the game
 | Brake, then reverse | S or Down |
 | Steer | A and D or Left and Right |
 | Handbrake | Space |
+| Look around and up in Unity | Hold the right mouse button and drag. Release to recenter. |
 | Restart the current mode | R |
 | Switch modes and return to the starting area | T |
 | Quit | Esc |
@@ -36,7 +39,7 @@ Tools/unity verify
 dotnet run --project Tests/DriveChecks.csproj -c Release -p:NuGetAudit=false
 ```
 
-The Unity replay launches the built player at 1920 × 1080. It drives the race, checks moving traffic and curb contact after switching modes, and saves screenshots, frame times and its result under `Builds/Checks`. The C# checks require the .NET 8 SDK. They also exercise braking, reverse, contacts, mesh integrity and a 190-second traffic loop. With Python and Shapely 2 installed, `python3 Tools/Assets/validate_population.py` checks overlaps throughout each pedestrian's path.
+The Unity replay launches the built player at 1920 × 1080. It drives the race, checks moving traffic and curb contact after switching modes, and saves screenshots, frame times and its result under `Builds/Checks`. The C# checks require the .NET 8 SDK. They also exercise braking, reverse, contacts, mesh integrity and a 190-second traffic loop. With Python and Shapely 2 installed, `python3 Tools/Assets/validate_population.py` checks overlaps throughout each pedestrian's path. With NumPy and Shapely installed, `python3 Tools/Assets/validate_streets.py` measures roadbed overlap and verifies that puddles and markings lie on the road.
 
 A secondary SceneKit player runs the same C# simulation. Building it requires .NET 8 and Xcode Command Line Tools. Run `Tools/build-mac` and open `Builds/StreetSlip.app`. Its rendering and HUD differ from the primary Unity build.
 

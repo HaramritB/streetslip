@@ -35,8 +35,9 @@ static SCNNode *light(NSString *type,NSColor *color,CGFloat lux,SCNNode *parent)
 extern "C" void ssSetup(const char *path) {
     [NSApplication sharedApplication];
     assetDir=[NSString stringWithUTF8String:path];district=jsonFile(@"District.json");
-    world=[SCNScene scene];world.background.contents=rgb(@"394765");
-    world.fogColor=rgb(@"465069");world.fogStartDistance=90;world.fogEndDistance=410;world.fogDensityExponent=1.3;
+    world=[SCNScene scene];world.background.contents=[NSURL fileURLWithPath:[assetDir stringByAppendingPathComponent:@"AfterRain.hdr"]];
+    world.background.intensity=.34;world.background.contentsTransform=SCNMatrix4MakeRotation(105*M_PI/180,0,1,0);
+    world.fogColor=rgb(@"465069");world.fogStartDistance=210;world.fogEndDistance=1550;world.fogDensityExponent=1.3;
     world.lightingEnvironment.contents=[NSURL fileURLWithPath:[assetDir stringByAppendingPathComponent:@"NightLight.hdr"]];
     world.lightingEnvironment.intensity=1.05;
     templates=[NSMutableDictionary dictionary];residents=[NSMutableArray array];
@@ -59,16 +60,12 @@ extern "C" void ssSetup(const char *path) {
             m.doubleSided=YES;
             m.shaderModifiers=@{SCNShaderModifierEntryPointFragment:@"#pragma body\nif (_output.color.a < 0.43) discard_fragment();"};
         }
+        if ([m.name isEqualToString:@"Asphalt"]) {m.roughness.contents=@.95;m.metalness.contents=@0;}
+        if ([m.name isEqualToString:@"Puddle"]) {m.roughness.contents=@.065;m.metalness.contents=@0;m.diffuse.contents=rgb(@"17212a");m.clearCoat.contents=@1;m.clearCoatRoughness.contents=@.04;}
         if ([m.name isEqualToString:@"Paint"]) {m.clearCoat.contents=@1;m.clearCoatRoughness.contents=@.15;}
         if ([m.name isEqualToString:@"StreetSign"] || [m.name isEqualToString:@"Signal"] || [m.name isEqualToString:@"Closure"])m.doubleSided=YES;
         materials[m.name]=m;
     }
-    // SCNFloor supplies a low-resolution planar reflection for the wet pavement.
-    SCNFloor *floor=[SCNFloor floor];floor.firstMaterial=[materials[@"Asphalt"] copy];
-    floor.firstMaterial.diffuse.contentsTransform=SCNMatrix4MakeScale(.25,.25,1);
-    floor.firstMaterial.roughness.contentsTransform=SCNMatrix4MakeScale(.25,.25,1);
-    floor.reflectionCategoryBitMask=1;floor.reflectivity=.13;floor.reflectionResolutionScaleFactor=.20;floor.reflectionFalloffEnd=45;
-    [world.rootNode addChildNode:[SCNNode nodeWithGeometry:floor]];
     car=child(world.rootNode,@"BMW 1 Series M");shell=child(car,@"body");
     SCNPlane *shadow=[SCNPlane planeWithWidth:2.27 height:4.95];
     shadow.firstMaterial.lightingModelName=SCNLightingModelConstant;
@@ -88,8 +85,8 @@ extern "C" void ssSetup(const char *path) {
     SCNNode *moon=light(SCNLightTypeDirectional,rgb(@"b7c6e4"),780,world.rootNode);
     moon.eulerAngles=SCNVector3Make(-.98,-.44,-.2);
     light(SCNLightTypeAmbient,rgb(@"c2c8df"),190,world.rootNode);
-    eye=child(world.rootNode,@"Chase");eye.camera=[SCNCamera camera];eye.camera.fieldOfView=64;
-    eye.camera.zNear=.18;eye.camera.zFar=750;eye.camera.wantsHDR=YES;eye.camera.wantsExposureAdaptation=NO;
+    eye=child(world.rootNode,@"Chase");eye.camera=[SCNCamera camera];eye.camera.fieldOfView=68;
+    eye.camera.zNear=.18;eye.camera.zFar=1700;eye.camera.wantsHDR=YES;eye.camera.wantsExposureAdaptation=NO;
     eye.camera.bloomIntensity=.30;eye.camera.bloomThreshold=1.15;eye.camera.bloomBlurRadius=6;
     eye.camera.vignettingIntensity=.22;eye.camera.vignettingPower=.65;
 }
@@ -104,14 +101,7 @@ extern "C" void ssMesh(int isCar,const char *groupName,const char *surface,const
         SCNGeometryElement *tri=[SCNGeometryElement geometryElementWithData:index primitiveType:SCNGeometryPrimitiveTypeTriangles primitiveCount:countI/3 bytesPerIndex:4];
         SCNGeometry *geometry=[SCNGeometry geometryWithSources:@[source(SCNGeometrySourceSemanticVertex,3,0),source(SCNGeometrySourceSemanticNormal,3,12),source(SCNGeometrySourceSemanticTexcoord,2,24)] elements:@[tri]];
         geometry.firstMaterial=materials[material];
-        if ([material isEqualToString:@"Asphalt"]) {
-            // A translucent, full-scale aggregate layer breaks up the reflected scene.
-            SCNMaterial *aggregate=[materials[material] copy];
-            aggregate.transparency=.74;aggregate.transparencyMode=SCNTransparencyModeAOne;
-            aggregate.writesToDepthBuffer=NO;geometry.firstMaterial=aggregate;
-        }
         SCNNode *node=[SCNNode nodeWithGeometry:geometry];node.name=material;
-        if ([material isEqualToString:@"Asphalt"]){node.position=SCNVector3Make(0,.004,0);node.renderingOrder=-2;}
         if(isCar>=2){
             SCNNode *base=templates[name];if(!base){base=[SCNNode node];templates[name]=base;}
             [base addChildNode:node];return;

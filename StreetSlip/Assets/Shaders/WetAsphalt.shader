@@ -4,6 +4,7 @@ Shader "StreetSlip/Wet Asphalt"
     {
         _BaseMap("Asphalt aggregate", 2D) = "white" {}
         _Roughness("Roughness variation", 2D) = "white" {}
+        _Water("Standing water", Float) = 0
     }
     SubShader
     {
@@ -20,6 +21,7 @@ Shader "StreetSlip/Wet Asphalt"
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
             TEXTURE2D(_Roughness); SAMPLER(sampler_Roughness);
             TEXTURE2D(_StreetReflection); SAMPLER(sampler_StreetReflection);
+            float _Water;
             struct Vertex { float4 positionOS : POSITION; float2 uv : TEXCOORD0; };
             struct Surface { float4 clip : SV_POSITION; float2 uv : TEXCOORD0; float3 world : TEXCOORD1; half fog : TEXCOORD2; };
             Surface vert(Vertex v)
@@ -35,7 +37,6 @@ Shader "StreetSlip/Wet Asphalt"
                 half fine=SAMPLE_TEXTURE2D(_Roughness,sampler_Roughness,f.uv).r;
                 half broad=SAMPLE_TEXTURE2D(_Roughness,sampler_Roughness,f.uv*.13).r;
                 float3 view=SafeNormalize(GetWorldSpaceViewDir(f.world));
-                half wet=smoothstep(.28h,.78h,broad*.7h+fine*.3h);
                 half3 diffuse=grain*half3(.40h,.44h,.50h)+half3(.011h,.013h,.019h);
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint count=GetAdditionalLightsCount();
@@ -43,15 +44,16 @@ Shader "StreetSlip/Wet Asphalt"
                 {
                     Light l=GetAdditionalLight(j,f.world);
                     half ndl=saturate(l.direction.y);
-                    half spec=pow(saturate(normalize(l.direction+view).y),48);
-                    diffuse+=l.color*l.distanceAttenuation*(grain*.38h*ndl+spec*.17h);
+                    diffuse+=l.color*l.distanceAttenuation*grain*.38h*ndl;
                 }
                 #endif
+                if(_Water<.5)return half4(MixFog(diffuse,f.fog),1);
                 float2 uv=GetNormalizedScreenSpaceUV(f.clip.xy);
-                float2 warp=float2(fine-.48h,broad-.48h)*.004;
+                float2 warp=float2(fine-.48h,broad-.48h)*.0014;
                 half3 reflected=SAMPLE_TEXTURE2D(_StreetReflection,sampler_StreetReflection,saturate(uv+warp)).rgb;
-                half fresnel=pow(1-saturate(view.y),2);
-                half3 result=diffuse+reflected*(.09h+.44h*wet)*fresnel;
+                // Water has about 2% normal-incidence reflectance, rising at grazing angles.
+                half fresnel=.02h+.98h*pow(1-saturate(view.y),5);
+                half3 result=lerp(diffuse*.53h,reflected,saturate(fresnel*.83h));
                 return half4(MixFog(result,f.fog),1);
             }
             ENDHLSL

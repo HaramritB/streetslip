@@ -25,3 +25,11 @@ Self-Portrait (1887) by Vincent van Gogh, Art Institute of Chicago, Open Access.
 https://www.artic.edu/artworks/80607/self-portrait
 Apollo 11 lunar surface photograph AS11-40-5903 courtesy of NASA.
 https://images.nasa.gov/details/as11-40-5903
+
+NYC roadbed polygons and the 2014 citywide 3-D Building Model courtesy of
+the NYC Office of Technology and Innovation and its municipal data partners.
+https://data.cityofnewyork.us/d/i36f-5ih7
+https://data.cityofnewyork.us/d/tnru-abg2
+
+Kloppenheim 06 (Pure Sky) by Greg Zaal and Jarod Guest, CC0 via Poly Haven.
+https://polyhaven.com/a/kloppenheim_06_puresky

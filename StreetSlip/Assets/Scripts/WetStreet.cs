@@ -18,7 +18,7 @@ namespace StreetSlip
                 name="Wet road reflections",filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
             reflection.Create();
             mirror.targetTexture=reflection;mirror.depth=source.depth-5;mirror.cullingMask=1<<ReflectedLayer;
-            mirror.clearFlags=CameraClearFlags.SolidColor;mirror.backgroundColor=source.backgroundColor;
+            mirror.clearFlags=CameraClearFlags.Skybox;
             var ranges=new float[32];ranges[ReflectedLayer]=195;mirror.layerCullDistances=ranges;
             mirror.allowMSAA=false;mirror.useOcclusionCulling=false;
             var data=mirror.GetUniversalAdditionalCameraData();data.renderShadows=false;data.renderPostProcessing=false;

@@ -11,6 +11,8 @@ case "${1:-open}" in
     output="$PWD/Builds/Checks/$(date +%Y%m%d-%H%M%S)"
     mkdir -p "$output"
     echo "Captures and frame timings: $output"
-    exec Builds/Unity/StreetSlip.app/Contents/MacOS/StreetSlip -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -streetslip-verify "$output" -logFile "$output/player.log" ;;
+    /usr/bin/caffeinate -di /usr/bin/open -n -W -a "$PWD/Builds/Unity/StreetSlip.app" --args -screen-width 1920 -screen-height 1080 -screen-fullscreen 0 -streetslip-verify "$output" -logFile "$output/player.log"
+    cat "$output/result.txt"
+    grep -qx 'result=True' "$output/result.txt" ;;
   *) echo "Usage: Tools/unity open|build|verify" >&2; exit 2;;
 esac

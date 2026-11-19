@@ -1,11 +1,13 @@
 """Bake the WGS84 NYC extracts into a bounded driveable district."""
 import json, math, random, gzip
 from streetlife import populate
+from puddles import curb_puddles
+from survey_surfaces import load_survey, SurveyBuilding
 from pathlib import Path
 import numpy as np
 import mapbox_earcut as earcut
 from shapely.geometry import Point, LineString, Polygon, box, shape
-from shapely.ops import unary_union, transform
+from shapely.ops import nearest_points, unary_union, transform
 from shapely.geometry.polygon import orient
 from meshpack import MeshPack, OUT
 
@@ -65,7 +67,13 @@ def stripe(a,b,width,y,mat):
     size=math.hypot(dx,dz)
     if size<.01:return
     x,z=dz/size*width/2,-dx/size*width/2
-    pack.quad(tile((ax+bx)/2,(az+bz)/2),mat,[(ax-x,y,az-z),(bx-x,y,bz-z),(bx+x,y,bz+z),(ax+x,y,az+z)])
+    quad=[(ax-x,y,az-z),(bx-x,y,bz-z),(bx+x,y,bz+z),(ax+x,y,az+z)]
+    if mat in ("PaintLine","Crossing"):
+        polygon=Polygon([(x,z) for x,_,z in quad])
+        if not road.covers(polygon):
+            surface(road.intersection(polygon),y,mat,4)
+            return
+    pack.quad(tile((ax+bx)/2,(az+bz)/2),mat,quad)
 
 def pillar(x,z,w,h,mat):
     pts=[(x-w/2,z-w/2),(x+w/2,z-w/2),(x+w/2,z+w/2),(x-w/2,z+w/2)]
@@ -79,7 +87,7 @@ roads=json.loads((ROOT/"Sources/NYC/roads.json").read_text())
 buildings=json.loads((ROOT/"Sources/NYC/buildings.json").read_text())
 # Match the outer limits to the area actually covered by the source query.
 domain=box(*(-348,-363,321,337))
-roads_polys=[];centerlines=[];seventh={};road_names=[]
+centerlines=[];seventh={};road_names=[]
 for r in roads:
     lines=pieces(geometry(r),"LineString")
     label=" ".join(r["full_street_name"].split()).replace(" ST"," St").replace(" AVE"," Ave")
@@ -87,16 +95,19 @@ for r in roads:
     width=float(r.get("streetwidth") or 33)*.3048
     for line in lines:
         road_names.append((label,line))
-        roads_polys.append(line.buffer(max(4.2,width/2),cap_style="square",join_style="round"))
         if label=="7 Ave":
             for p in (line.coords[0],line.coords[-1]):seventh[tuple(p)]=True
         for seg in pieces(line.intersection(domain),"LineString"):
             for a,b in zip(seg.coords,list(seg.coords)[1:]):
                 centerlines.append(dict(ax=a[0],az=a[1],bx=b[0],bz=b[1],width=width,name=label))
-network=unary_union(roads_polys).intersection(domain).buffer(0)
+roadbeds=json.loads((ROOT/"Sources/NYC/roadbeds.json").read_text())
+network=unary_union([geometry(row).intersection(domain) for row in roadbeds]).buffer(0)
 # Include only the connected street network around Times Square.
-road=max(pieces(network,"Polygon"),key=lambda p:p.area)
+road=max(pieces(network,"Polygon"),key=lambda p:p.area).simplify(.065,preserve_topology=True)
 surface(road,0,"Asphalt",4)
+pools=unary_union(curb_puddles(road,centerlines))
+surface(pools,.007,"Puddle",4)
+print(f"Puddles cover {100*pools.area/road.area:.2f}% of the driveable carriageway")
 sidewalk=domain.buffer(105).difference(road)
 surface(sidewalk,.14,"Paving",5)
 edges=[]
@@ -119,35 +130,54 @@ for s in centerlines:
     for along in (9,size-9):
         for j in np.arange(-width*.43,width*.45,.92):
             stripe(at(along-1.8,j),at(along+1.8,j),.44,.024,"Crossing")
+    def curb_station(t,side):
+        start=Point(at(t))
+        ray=LineString([start,at(t,side*28)])
+        intersections=ray.intersection(road.boundary)
+        if intersections.is_empty or not road.covers(start):return None
+        return side*start.distance(nearest_points(start,intersections)[1])
     if math.dist(at(size/2),(0,0))<300 and size>50:
-        # Road-side signal head, cantilever and green road blade.
-        px,pz=at(11,width/2+1)
-        pillar(px,pz,.16,5.7,"Metal")
-        tip=at(11,width/2-3.2)
-        panel((px,pz),tip,5.46,5.6,"Metal")
-        panel(tip,at(11,width/2-2.7),4.55,5.48,"Signal")
-        if s["name"]=="7 Ave":panel(at(11,width/2-.6),at(11,width/2+1.85),3.8,4.18,"StreetSign")
+        curb=curb_station(11,1)
+        if curb is not None:
+            px,pz=at(11,curb+1)
+            pillar(px,pz,.16,5.7,"Metal")
+            tip=at(11,curb-3.2)
+            panel((px,pz),tip,5.46,5.6,"Metal")
+            panel(tip,at(11,curb-2.7),4.55,5.48,"Signal")
+            if s["name"]=="7 Ave":panel(at(11,curb-.6),at(11,curb+1.85),3.8,4.18,"StreetSign")
     if size>80:
         for along in range(25,int(size)-9,34):
-            px,pz=at(along,-width/2-.85)
+            curb=curb_station(along,-1)
+            if curb is None:continue
+            px,pz=at(along,curb-.85)
             pillar(px,pz,.17,6.2,"Metal")
-            panel((px,pz),at(along,-width/2+.65),6.0,6.18,"Lamp")
+            panel((px,pz),at(along,curb+.65),6.0,6.18,"Lamp")
+survey=load_survey(ROOT/"Sources/NYC/midtown-3d.json.gz")
+surveyed=set()
 rng=random.Random(1029);facade_count=0;posters=0
 for row in buildings:
     raw=geometry(row)
     for p in pieces(raw,"Polygon"):
         p=orient(p.simplify(.22,preserve_topology=True),1)
         if p.area<35 or not p.intersects(domain.buffer(40)):continue
-        footprints.append(p);center=p.centroid;h=max(5,float(row.get("height_roof") or 45)*.3048)
+        center=p.centroid;h=max(5,float(row.get("height_roof") or 45)*.3048)
         k=rng.randrange(4);facade_count+=1
         if k==3 and h>48:k=int(row['bin'])%3
         module_width,module_height=((26,11.2),(20,17.4),(15,17.7),(16,10.5))[k]
-        surface(p,h,"Roof",9)
+        model=SurveyBuilding(survey[row["bin"]]) if row["bin"] in survey else None
+        if model and model.matches(p):
+            model.emit(pack,tile,f"Facade{k}",(module_width,module_height))
+            surveyed.add(row["bin"])
+            footprints.extend(pieces(p.union(model.footprint).simplify(.08,preserve_topology=True),"Polygon"))
+        else:
+            model=None
+            surface(p,h,"Roof",9)
+            footprints.append(p)
         for a,b in zip(p.exterior.coords,list(p.exterior.coords)[1:]):
             lx,lz=b[0]-a[0],b[1]-a[1];length=math.hypot(lx,lz)
             if length<.22:continue
             shift=rng.random()
-            panel(a,b,.12,h,f"Facade{k}",max(.05,length/module_width),h/module_height,shift)
+            if not model:panel(a,b,.12,h,f"Facade{k}",max(.05,length/module_width),h/module_height,shift)
             mid=Point(inset(a,b,.5));near=mid.distance(road)
             if near<14 and length>4:
                 panel(a,b,.15,min(h,4.5),"Interior"+str(facade_count%3),length/13,1,0,.035)
@@ -169,10 +199,11 @@ for row in buildings:
                 if h>20:
                     for y in (10.0,min(h-1,18.6)):
                         panel(a,b,y,y+.32,"Kit_trim_01",length/4,.12,0,.23)
-            if core<31 and abs(mid.y)<174 and near<21 and length>5.5 and h>12:
+            frontage=model.facade_height(mid,h) if model else h
+            if core<31 and abs(mid.y)<174 and near<21 and length>5.5 and frontage>12:
                 bottom=5.3
                 for deck in range(3):
-                    height=min(h-2-bottom,rng.uniform(6,14) if deck==0 else rng.uniform(9,19))
+                    height=min(frontage-2-bottom,rng.uniform(6,14) if deck==0 else rng.uniform(9,19))
                     if height<4:break
                     left=inset(a,b,.03);right=inset(a,b,.96)
                     panel(left,right,bottom-.18,bottom+height+.18,"Frame",offset=.30)
@@ -192,8 +223,17 @@ for row in buildings:
                     panel(a,b,low,high,"Poster"+str([4,1,7,0,6][level]),offset=.82)
             pillar(center.x,center.y,.44,h+9,"Chrome")
         # Shallow rooftop parapet around the surveyed perimeter.
-        if h>14:
+        if h>14 and not model:
             for a,b in zip(p.exterior.coords,list(p.exterior.coords)[1:]):panel(a,b,h-.5,h+.35,"Roof")
+# The Empire State Building is visible beyond the driving district at its surveyed position.
+if "1015862" in survey:
+    SurveyBuilding(survey["1015862"]).emit(pack,tile,"Facade1",(20,17.4))
+def skyline_tile(x,z):return f"skyline_{math.floor(x/260)}_{math.floor(z/260)}"
+for bin_id,faces in load_survey(ROOT/"Sources/NYC/skyline-3d.json.gz").items():
+    material=int(bin_id)%3
+    dimensions=((26,11.2),(20,17.4),(15,17.7))[material]
+    SurveyBuilding(faces).emit(pack,skyline_tile,f"Facade{material}",dimensions)
+print(f"Official 3D geometry matches {len(surveyed)} district building IDs")
 # Duffy Square's red TKTS stairs face south. The elevation is a visual approximation.
 stair_ground=project(-73.98504,40.75914)
 for n in range(14):

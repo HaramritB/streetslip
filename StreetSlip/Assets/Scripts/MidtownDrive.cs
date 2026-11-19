@@ -20,6 +20,7 @@ namespace StreetSlip
         DriveHud hud;
         StreetActorView streetActors;
         PlayerVerification verification;
+        Vector2 viewAngle;
         public DriveSession Session => drive;
 
         static T Data<T>(string name) => JsonUtility.FromJson<T>(Resources.Load<TextAsset>(Root+name).text);
@@ -50,8 +51,8 @@ namespace StreetSlip
             streetActors=new StreetActorView(materials,transient,car);
             ConfigureLight();
             chase=Child("Chase camera",transform).gameObject.AddComponent<Camera>();
-            chase.tag="MainCamera";chase.fieldOfView=64;chase.nearClipPlane=.18f;chase.farClipPlane=800;
-            chase.clearFlags=CameraClearFlags.SolidColor;chase.backgroundColor=new Color(.19f,.23f,.33f);
+            chase.tag="MainCamera";chase.fieldOfView=68;chase.nearClipPlane=.18f;chase.farClipPlane=1700;
+            chase.clearFlags=CameraClearFlags.Skybox;
             chase.allowHDR=true;chase.GetUniversalAdditionalCameraData().renderPostProcessing=true;
             chase.gameObject.AddComponent<AudioListener>();
             wetStreet=Child("Wet asphalt reflection camera",transform).gameObject.AddComponent<WetStreet>();
@@ -71,8 +72,9 @@ namespace StreetSlip
         public static void ApplySurface(Material m,Surface s)
         {
             m.name=s.name;m.enableInstancing=true;
-            if(s.name=="Asphalt"){
+            if(s.name=="Asphalt" || s.name=="Puddle"){
                 m.shader=Shader.Find("StreetSlip/Wet Asphalt");
+                m.SetFloat("_Water",s.name=="Puddle"?1:0);
                 m.SetTexture("_BaseMap",Texture(s.texture));m.SetTexture("_Roughness",Texture(s.roughnessMap));return;
             }
             ColorUtility.TryParseHtmlString("#"+s.color,out Color color);color.a=s.alpha;
@@ -103,7 +105,7 @@ namespace StreetSlip
                 if (vehicle)parent=wheels.TryGetValue(group,out var wheel)?wheel:shell;
                 else if (!groups.TryGetValue(group,out parent))groups[group]=parent=Child(group,transform);
                 var node=Child(surface,parent).gameObject;
-                if(!vehicle && (surface.StartsWith("Facade") || surface.StartsWith("Poster") || surface.StartsWith("Retail") || surface.StartsWith("Interior") || surface=="Frame" || surface=="Roof"))node.layer=WetStreet.ReflectedLayer;
+                if(!vehicle && !group.StartsWith("skyline_") && (surface.StartsWith("Facade") || surface.StartsWith("Poster") || surface.StartsWith("Retail") || surface.StartsWith("Interior") || surface=="Frame" || surface=="Roof"))node.layer=WetStreet.ReflectedLayer;
                 var mesh=CreateMesh(surface,raw,indices);
                 transient.Add(mesh);node.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=node.AddComponent<MeshRenderer>();renderer.sharedMaterial=materials[surface];
@@ -131,7 +133,7 @@ namespace StreetSlip
         void ConfigureLight()
         {
             RenderSettings.fog=true;RenderSettings.fogMode=FogMode.Linear;
-            RenderSettings.fogColor=new Color(.24f,.28f,.36f);RenderSettings.fogStartDistance=110;RenderSettings.fogEndDistance=420;
+            RenderSettings.fogColor=new Color(.38f,.43f,.56f);RenderSettings.fogStartDistance=210;RenderSettings.fogEndDistance=1550;
             RenderSettings.ambientMode=AmbientMode.Trilight;
             RenderSettings.ambientSkyColor=new Color(.53f,.60f,.77f);RenderSettings.ambientEquatorColor=new Color(.35f,.34f,.41f);
             RenderSettings.ambientGroundColor=new Color(.22f,.20f,.22f);
@@ -182,7 +184,17 @@ namespace StreetSlip
             var input=new Controls{steer=axis,throttle=Mathf.Max(power,pad && Input.GetKey(KeyCode.JoystickButton0)?1:0),
                 brake=Mathf.Max(-power,pad && Input.GetKey(KeyCode.JoystickButton1)?1:0),
                 handbrake=Input.GetKey(KeyCode.Space)||Input.GetKey(KeyCode.JoystickButton4)};
-            if(verification!=null)input=verification.Read(drive);
+            if(verification!=null)
+            {
+                input=verification.Read(drive);
+                viewAngle=verification.CameraAngle;
+            }
+            else if(Input.GetMouseButton(1))
+            {
+                viewAngle.x=Mathf.Clamp(viewAngle.x+Input.GetAxisRaw("Mouse X")*3,-125,125);
+                viewAngle.y=Mathf.Clamp(viewAngle.y+Input.GetAxisRaw("Mouse Y")*3,-22,65);
+            }
+            else viewAngle=Vector2.Lerp(viewAngle,Vector2.zero,1-Mathf.Exp(-7*Time.unscaledDeltaTime));
             float best=drive.Best;drive.Advance(Time.unscaledDeltaTime,input);
             if(verification==null && drive.Best!=best){PlayerPrefs.SetFloat("SeventhSprintBest",drive.Best);PlayerPrefs.Save();}
             Pose();
@@ -194,7 +206,8 @@ namespace StreetSlip
             foreach(var w in wheels)
                 w.Value.localRotation=Quaternion.Euler(0,w.Key.StartsWith("front")?drive.Steer*23:0,0)*Quaternion.Euler(drive.WheelAngle*Mathf.Rad2Deg,0,0);
             chase.transform.position=Position(drive.CameraX,drive.CameraY,drive.CameraZ);
-            chase.transform.LookAt(Position(drive.TargetX,1.05f,drive.TargetZ));
+            chase.transform.LookAt(Position(drive.TargetX,1.43f,drive.TargetZ));
+            chase.transform.rotation*=Quaternion.Euler(-viewAngle.y,viewAngle.x,0);
             if(wetStreet)wetStreet.Synchronize();
         }
         void OnGUI(){hud?.Draw();}

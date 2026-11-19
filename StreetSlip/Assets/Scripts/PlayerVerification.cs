@@ -13,7 +13,14 @@ namespace StreetSlip
         float age,phaseAge,peak,finishTime;
         int phase,finishPlace;
         Vector2 trafficStart;
-        bool hit;
+        bool hit,trafficMoved;
+        public Vector2 CameraAngle => phase==4 ? new Vector2(-26,32) : Vector2.zero;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSplashScreen)]
+        static void KeepReplayRunning()
+        {
+            if(Array.IndexOf(Environment.GetCommandLineArgs(),"-streetslip-verify")>=0)
+                Application.runInBackground=true;
+        }
         public static PlayerVerification FromArguments()
         {
             var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"-streetslip-verify");
@@ -55,8 +62,8 @@ namespace StreetSlip
                 if(phaseAge>5)
                 {
                     var car=d.Life.Actors[0];
-                    End(d,finishTime>0 && peak>50 && hit && d.State==RunState.Roaming &&
-                        Vector2.Distance(trafficStart,new Vector2(car.x,car.z))>1);
+                    trafficMoved=Vector2.Distance(trafficStart,new Vector2(car.x,car.z))>1;
+                    d.Reset(false);Next();
                     return default;
                 }
                 hit|=d.Impacts>0;
@@ -64,12 +71,18 @@ namespace StreetSlip
                     ScreenCapture.CaptureScreenshot(Path.Combine(folder,"roam.png"));
                 return new Controls{throttle=1,steer=phaseAge>1.6f?.92f:0};
             }
+            if(phase==4)
+            {
+                var sky=Path.Combine(folder,"skyline.png");
+                if(phaseAge>.45f && !File.Exists(sky) && Time.frameCount%8==0)ScreenCapture.CaptureScreenshot(sky);
+                if(phaseAge>1.25f && File.Exists(sky))End(d,finishTime>0 && peak>50 && hit && trafficMoved && d.State==RunState.Roaming);
+            }
             return default;
         }
         void Next(){phase++;phaseAge=0;}
         void End(DriveSession d,bool pass)
         {
-            if(phase==4)return;phase=4;frames.Sort();
+            if(phase==5)return;phase=5;frames.Sort();
             float Percent(float q)=>frames.Count>0?frames[Mathf.Min(frames.Count-1,(int)(frames.Count*q))]:0;
             var text=$"result={pass}\nrenderer={SystemInfo.graphicsDeviceName} / {SystemInfo.graphicsDeviceType}\nresolution={Screen.width}x{Screen.height}\nframes={frames.Count}\np50_ms={Percent(.5f):F2}\np95_ms={Percent(.95f):F2}\nrace_seconds={finishTime:F2}\nplace={finishPlace}\npeak_kph={peak:F1}\nroam_curb_contact={hit}\ncitizens={d.Map.people.Length}\n";
             File.WriteAllText(Path.Combine(folder,"result.txt"),text);Debug.Log(text);Application.Quit(pass?0:3);
