@@ -9,3 +9,5 @@
 - [ ] Profile a five-minute drive through intersections across the district, including GPU and CPU timings. Test controller steering and bindings on hardware.
 
 For resumption, read PROJECT_STATUS.md and run `git status -sb`. To replay the current binary locally, run `Tools/unity verify`. Use `Tools/unity build` first on a clean checkout.
+
+Active slice: revise the Seventh Avenue storefronts, advertising, crowd activities, vehicle presentation, road surface, sky and driving HUD. Verify against the previous gameplay capture.

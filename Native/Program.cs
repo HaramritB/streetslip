@@ -34,10 +34,10 @@ internal static class Program
         recordFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"StreetSlip","seventh-sprint.txt");
         if (!smoke && File.Exists(recordFile) && float.TryParse(File.ReadAllText(recordFile),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var t)) drive.Best=t;
         ssSetup(assets);
-        foreach (var name in new[]{"TimesSquare","BMW1M","Residents","Traffic"})
+        foreach (var name in new[]{"TimesSquare","BMW1M","Residents","Traffic","Concept"})
         {
             using var f=File.OpenRead(Path.Combine(assets,name+".bytes"));
-            MeshContent.Read(f,(group,material,v,i)=>ssMesh(Array.IndexOf(new[]{"TimesSquare","BMW1M","Residents","Traffic"},name),group,material,v,v.Length/8,i,i.Length));
+            MeshContent.Read(f,(group,material,v,i)=>ssMesh(Array.IndexOf(new[]{"TimesSquare","BMW1M","Residents","Traffic","Concept"},name),group,material,v,v.Length/8,i,i.Length));
         }
         return ssRun(UpdateGame,smoke ? args[capture+1] : "", Array.IndexOf(args,"--1080p")>=0 ? 1 : 0);
     }

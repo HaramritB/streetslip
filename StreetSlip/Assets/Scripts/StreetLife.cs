@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace StreetSlip
 {
-    [Serializable] public class PersonPath : Edge { public int model; public float phase,speed,heading,scale; }
+    [Serializable] public class PersonPath : Edge { public int model,activity; public float phase,speed,heading,scale; }
     [Serializable] public class ParkedCar { public float x,z,heading; public int paint; }
     public struct ActorPose
     {
@@ -86,8 +86,14 @@ namespace StreetSlip
         {
             var p=map.people[i];float t=progress[i],dx=p.bx-p.ax,dz=p.bz-p.az;
             float angle=p.speed==0?p.heading:(float)Math.Atan2(dx,-dz)+(walkingBack[i]?(float)Math.PI:0);
+            int pose=p.speed==0?0:1+(int)(gait[i]*8)%8;
+            if(p.activity!=0)
+            {
+                float turn=(ticks*DriveSession.Tick+p.phase*8f+(p.activity==2?4f:0f))%8f;
+                pose=turn<4 ? 9+(int)(turn*1.25f) : 14+(int)(turn-4);
+            }
             Actors[peopleStart+i]=new ActorPose{x=p.ax+dx*t,z=p.az+dz*t,heading=angle,scale=p.scale,type=2,model=p.model,
-                pose=p.speed==0?0:1+(int)(gait[i]*8)%8,active=1};
+                pose=pose,active=1};
         }
         internal void Tick()
         {
@@ -181,7 +187,7 @@ namespace StreetSlip
             float dt=DriveSession.Tick*4;
             for(int i=0;i<progress.Length;i++)
             {
-                var p=map.people[i];if(p.speed<=0)continue;
+                var p=map.people[i];if(p.speed<=0){if(p.activity!=0)PositionPerson(i);continue;}
                 float length=(float)Math.Sqrt(DistanceSq(p.ax,p.az,p.bx,p.bz));
                 float next=progress[i]+(walkingBack[i]?-1:1)*dt*p.speed/Math.Max(.01f,length);
                 if(next>=1 || next<=0){walkingBack[i]=!walkingBack[i];next=Math.Max(0,Math.Min(1,next));}

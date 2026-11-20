@@ -130,7 +130,7 @@ extern "C" void ssActors(const Actor *a,int count,float x,float z,float h){
         for(int i=0;i<count;i++)[residents addObject:NSNull.null];
         NSArray *colors=@[@"236a9b",@"e3d2ac",@"dfbe26",@"9b3644",@"718a78",@"4d5263"];
         for(int i=0;i<6;i++){
-            SCNNode *base=[templates[@"traffic"] clone];
+            SCNNode *base=[templates[(i==0 || i==3 || i==4)?@"concept":@"traffic"] clone];
             for(SCNNode *n in base.childNodes)if([n.name isEqualToString:@"Paint"]){
                 n.geometry=[n.geometry copy];SCNMaterial *m=[n.geometry.firstMaterial copy];m.diffuse.contents=rgb(colors[i]);n.geometry.firstMaterial=m;
             }

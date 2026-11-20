@@ -47,6 +47,10 @@ for o in objects:
     m=ev.to_mesh()
     m.calc_loop_triangles()
     normal_matrix=o.matrix_world.to_3x3().inverted().transposed()
+    plate_bounds=None
+    if o.name.lower()=='plate' and not traffic:
+        points=[position(o.matrix_world @ vertex.co) for vertex in m.vertices]
+        plate_bounds=[(min(p[i] for p in points),max(p[i] for p in points)) for i in (0,1)]
     for tri in m.loop_triangles:
         mat=m.materials[tri.material_index]
         label=materials.get(mat.name if mat else "", "Black")
@@ -57,6 +61,9 @@ for o in objects:
             vert=m.vertices[m.loops[loop].vertex_index]
             p=position(o.matrix_world @ vert.co)
             n=(normal_matrix @ m.corner_normals[loop].vector).normalized()
-            batch.indices.append(batch.vertex((p[0]-pivot[0],p[1]-pivot[1],p[2]-pivot[2],n.y,n.z,n.x,0.,0.)))
+            uv=(0.,0.)
+            if label=='Plate' and plate_bounds:
+                uv=tuple((p[i]-low)/(high-low) for i,(low,high) in enumerate(plate_bounds))
+            batch.indices.append(batch.vertex((p[0]-pivot[0],p[1]-pivot[1],p[2]-pivot[2],n.y,n.z,n.x,*uv)))
     ev.to_mesh_clear()
 pack.save("Traffic" if traffic else "BMW1M")

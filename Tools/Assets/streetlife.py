@@ -25,15 +25,28 @@ def populate(domain,road,footprints,fixtures,roads):
         dx/=length;dz/=length
         def at(t,side):return (x+dx*t-dz*side,z+dz*t+dx*side)
         core=abs(at(length/2,0)[0])<160 and abs(at(length/2,0)[1])<245
-        targets=min(80,int(length*(.85 if core else .17)))
+        targets=min(128,int(length*(1.3 if core else .17)))
         added=0
         for _ in range(targets*10):
             side=rng.choice([-1,1])*(s['width']/2+rng.uniform(1.1,13 if core else 5))
-            t=rng.uniform(4,length-4);span=rng.uniform(2.5,9) if rng.random()<.42 else .02
+            t=rng.uniform(4,length-4);span=rng.uniform(3.5,13) if rng.random()<.60 else .02
             a=at(t,side);b=at(min(length-2,t+span),side)
+            # Reserve both speakers atomically. Face one another across a conversational gap.
+            if core and span<1 and rng.random()<.88:
+                partner=at(t+rng.uniform(.8,1.3),side+rng.uniform(-.65,.65))
+                group=Point(a).buffer(.39).union(Point(partner).buffer(.39))
+                if walkable.covers(group) and reserve(group):
+                    angle=math.atan2(partner[0]-a[0],a[1]-partner[1]);phase=rng.random()
+                    first=rng.randrange(8);second=(first+rng.randrange(1,8))%8
+                    for pos,h,role,model in [(a,angle,1,first),(partner,angle+math.pi,2,second)]:
+                        people.append(dict(ax=pos[0],az=pos[1],bx=pos[0]+.001,bz=pos[1],model=model,
+                            phase=phase,speed=0,heading=h,activity=role,scale=rng.uniform(.94,1.065)))
+                    added+=2
+                    if added>=targets:break
+                continue
             path=LineString([a,b]).buffer(.37)
             if walkable.covers(path) and reserve(path):
-                people.append(dict(ax=a[0],az=a[1],bx=b[0],bz=b[1],model=rng.randrange(6),phase=rng.random(),
+                people.append(dict(ax=a[0],az=a[1],bx=b[0],bz=b[1],model=rng.randrange(8),phase=rng.random(),
                     speed=rng.uniform(.68,1.18) if span>1 else 0,heading=rng.uniform(-math.pi,math.pi),scale=rng.uniform(.94,1.065)))
                 added+=1
                 if added>=targets:break
@@ -59,5 +72,5 @@ def populate(domain,road,footprints,fixtures,roads):
             x=a[0]+dx*station;z=a[1]+dz*station;w=r['width']/2+1.4
             p=(x-dz*w,z+dx*w);q=(x+dz*w,z-dx*w);swept=LineString([p,q]).buffer(.4)
             if not solids.intersects(swept) and reserve(swept):
-                people.append(dict(ax=p[0],az=p[1],bx=q[0],bz=q[1],model=rng.randrange(6),phase=.2,speed=.95,heading=0,scale=1))
+                people.append(dict(ax=p[0],az=p[1],bx=q[0],bz=q[1],model=rng.randrange(8),phase=.2,speed=.95,heading=0,scale=1))
     return people,parked,[dict(x=x,z=z) for x,z in waypoints]

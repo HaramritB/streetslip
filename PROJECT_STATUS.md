@@ -21,3 +21,5 @@ The survey and skyline changes are in Tools/Assets and Sources/NYC, with baked r
 Start the next slice by checking `git status -sb` and NEXT_TASKS.md. Normal rebuilds use the baked assets. Local screenshots, frame-time data and player logs are in Builds/Checks.
 
 The final Unity standalone replay, Builds/Checks/20261119-000746, passed on the Apple M3 Pro at 1920 × 1080. It finished first in 14.95 seconds, reached 112.1 km/h, switched to free roam, observed moving traffic and registered curb contact. Across 1,554 warmed-up race frame intervals, the median was 8.33 ms and the 95th percentile was 8.36 ms. Docs/Gameplay.jpg and Docs/Skyline.jpg are direct captures from this run. The separate native window test in Builds/NativeFinal reached 67.6 km/h with keyboard input and verified steering, impact and reset.
+
+In progress, November 19: rebuilding the Times Square street-level presentation against the owner's photo. Active files are the district and crowd asset bakers, shared pedestrian simulation, Unity materials and HUD. Baseline is the verified 00:07 replay. Next command is the district bake and standalone replay after the new assets are installed.

@@ -27,7 +27,7 @@ namespace StreetSlip
 
         public StreetActorView(Dictionary<string,Material> library,List<UnityEngine.Object> owned,Transform player)
         {
-            foreach(string file in new[]{"Residents","Traffic"})
+            foreach(string file in new[]{"Residents","Traffic","Concept"})
             using(var stream=new MemoryStream(Resources.Load<TextAsset>("Midtown/"+file).bytes))
             MeshContent.Read(stream,(group,surface,raw,indices)=>{
                 var mesh=MidtownDrive.CreateMesh(group,raw,indices);owned.Add(mesh);
@@ -35,6 +35,7 @@ namespace StreetSlip
                 if(citizen){var id=group.Substring(1).Split('_');first=int.Parse(id[0]);last=first+1;pose=int.Parse(id[1]);}
                 for(int model=first;model<last;model++)
                 {
+                    if (!citizen && (file=="Concept") != (model==0 || model==3 || model==4))continue;
                     var key=(citizen?2:1,model,pose);
                     if(!models.TryGetValue(key,out var pieces))models[key]=pieces=new List<DrawGroup>();
                     var material=library[surface];

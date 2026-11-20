@@ -18,7 +18,8 @@ for index,folder in enumerate(adult_folders(root)):
     bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
     bpy.ops.object.modifier_apply(modifier=dec.name)
     gender=folder.name[0].lower()
-    for actionName,poses in [("idle_neutral_01",1),("walk_neutral_01",8)]:
+    for actionName,first_pose,poses in [("idle_neutral_01",0,1),("walk_neutral_01",1,8),
+                                       ("gestic_talk_neutral_01",9,5),("gestic_listen_neutral_01",14,4)]:
         clip=next((root/"Assets/Animations").glob("*/"+gender+"_"+actionName+".max.fbx"))
         bpy.ops.import_scene.fbx(filepath=str(clip))
         ref=next(o for o in bpy.context.selected_objects if o.type=="ARMATURE")
@@ -39,7 +40,7 @@ for index,folder in enumerate(adult_folders(root)):
             pivot=rig.matrix_world @ rig.pose.bones["Bip01 Pelvis"].head
             scale=(1.65 if gender=='f' else 1.79)/(hi-lo)
             normal=ev.matrix_world.to_3x3().inverted().transposed()
-            batch=pack.batches[f"p{index}_{0 if poses==1 else 1+i}",f"Citizen{index}"]
+            batch=pack.batches[f"p{index}_{first_pose+i}",f"Citizen{index}"]
             for tri in m.loop_triangles:
                 mat=m.materials[tri.material_index].name.lower()
                 # Each author's head/body/hair map occupies one quadrant of the packed atlas.

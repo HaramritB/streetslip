@@ -1,6 +1,7 @@
 """Bake the WGS84 NYC extracts into a bounded driveable district."""
 import json, math, random, gzip
 from streetlife import populate
+from broadway import marquees, road_details, sidewalk_fixture
 from puddles import curb_puddles
 from survey_surfaces import load_survey, SurveyBuilding
 from pathlib import Path
@@ -122,7 +123,7 @@ for s in centerlines:
     if size<26:continue
     dx=(b[0]-a[0])/size;dz=(b[1]-a[1])/size
     def at(t,side=0):return (a[0]+dx*t-dz*side,a[1]+dz*t+dx*side)
-    width=s["width"];lanes=max(2,round(width/3.6))
+    width=s["width"];road_details(size,width,at,road,tile,pack);lanes=max(2,round(width/3.6))
     for lane in range(1,lanes):
         offset=(lane/lanes-.5)*width
         for along in range(14,int(size)-15,9):
@@ -153,7 +154,8 @@ for s in centerlines:
             pillar(px,pz,.17,6.2,"Metal")
             panel((px,pz),at(along,curb+.65),6.0,6.18,"Lamp")
 survey=load_survey(ROOT/"Sources/NYC/midtown-3d.json.gz")
-surveyed=set()
+surveyed=set();bay_count=0;detailed_buildings=set()
+avenue=unary_union([line for label,line in road_names if label in ("7 Ave","BROADWAY")])
 rng=random.Random(1029);facade_count=0;posters=0
 for row in buildings:
     raw=geometry(row)
@@ -162,11 +164,14 @@ for row in buildings:
         if p.area<35 or not p.intersects(domain.buffer(40)):continue
         center=p.centroid;h=max(5,float(row.get("height_roof") or 45)*.3048)
         k=rng.randrange(4);facade_count+=1
-        if k==3 and h>48:k=int(row['bin'])%3
-        module_width,module_height=((26,11.2),(20,17.4),(15,17.7),(16,10.5))[k]
+        if h>48:k=(0,1,2,4,5)[int(row['bin'])%5]
+        elif h<28:k=(3,5,6)[int(row['bin'])%3]
+        module_width,module_height=((26,11.2),(20,17.4),(15,17.7),(16,10.5),(13,7),(12,16),(7.3,4.2))[k]
         model=SurveyBuilding(survey[row["bin"]]) if row["bin"] in survey else None
         if model and model.matches(p):
-            model.emit(pack,tile,f"Facade{k}",(module_width,module_height))
+            count=model.emit(pack,tile,f"Facade{k}",(module_width,module_height),avenue if p.distance(avenue)<65 else None)
+            if count:
+                detailed_buildings.add(row["bin"]);bay_count+=count
             surveyed.add(row["bin"])
             footprints.extend(pieces(p.union(model.footprint).simplify(.08,preserve_topology=True),"Polygon"))
         else:
@@ -179,6 +184,15 @@ for row in buildings:
             shift=rng.random()
             if not model:panel(a,b,.12,h,f"Facade{k}",max(.05,length/module_width),h/module_height,shift)
             mid=Point(inset(a,b,.5));near=mid.distance(road)
+            if model and length>4 and near<28:
+                # The footprint and 3D surfaces came from different surveys. Bring the
+                # dressing out to the actual street wall when the newer outline is inset.
+                normal=(lz/length,-lx/length)
+                offsets=[(line.interpolate(line.project(mid)).x-mid.x)*normal[0]+
+                         (line.interpolate(line.project(mid)).y-mid.y)*normal[1]
+                         for line,low,high in model.frontages if low<5 and high>4 and line.distance(mid)<3]
+                shift=max([0,*offsets])+.09
+                a=(a[0]+normal[0]*shift,a[1]+normal[1]*shift);b=(b[0]+normal[0]*shift,b[1]+normal[1]*shift)
             if near<14 and length>4:
                 panel(a,b,.15,min(h,4.5),"Interior"+str(facade_count%3),length/13,1,0,.035)
                 panel(a,b,4.4,min(h,4.75),"Metal",offset=.13)
@@ -193,14 +207,17 @@ for row in buildings:
                     if bay%2==0 or core>33:
                         install_module("window_centered_double_01" if bay%3 else "window_centered_large_01",a,b,t,5.25,1.12)
                     install_module("cornice_standard_standard_01",a,b,t,4.7,length/(3*bays),.21)
-                    if bay%3==0:
+                    if core>=56 and bay%3==0:
                         left=inset(a,b,max(0,t-.45/bays));right=inset(a,b,min(1,t+.45/bays))
                         panel(left,right,3.05,4.12,"Retail"+str((bay+facade_count)%6),offset=.72)
                 if h>20:
                     for y in (10.0,min(h-1,18.6)):
                         panel(a,b,y,y+.32,"Kit_trim_01",length/4,.12,0,.23)
             frontage=model.facade_height(mid,h) if model else h
-            if core<31 and abs(mid.y)<174 and near<21 and length>5.5 and frontage>12:
+            style=int(row['bin'])%5
+            if core<56 and abs(mid.y)<245 and near<22 and length>5 and h>6:
+                marquees(a,b,frontage,style,int(row['bin'])%10,panel,inset)
+            if core<54 and abs(mid.y)<220 and near<26 and length>4.2 and frontage>10:
                 bottom=5.3
                 for deck in range(3):
                     height=min(frontage-2-bottom,rng.uniform(6,14) if deck==0 else rng.uniform(9,19))
@@ -208,10 +225,10 @@ for row in buildings:
                     left=inset(a,b,.03);right=inset(a,b,.96)
                     panel(left,right,bottom-.18,bottom+height+.18,"Frame",offset=.30)
                     # Split long billboard faces into distinct printed campaigns.
-                    count=max(1,round(length/18))
+                    count=max(1,round(length/(12,22,15,26,18)[style]))
                     for idx in range(count):
                         aa=inset(left,right,(idx+.012)/count);bb=inset(left,right,(idx+.988)/count)
-                        panel(aa,bb,bottom,bottom+height,"Poster"+str((posters+3*idx)%8),offset=.39)
+                        panel(aa,bb,bottom,bottom+height,"Poster"+str((posters*7+5*idx+int(row["bin"]))%14),offset=.39)
                     posters+=1;bottom+=height+.64
         if row['bin']=='1022581':
             # The slender northern end of One Times Square carries the stacked screens.
@@ -233,6 +250,7 @@ for bin_id,faces in load_survey(ROOT/"Sources/NYC/skyline-3d.json.gz").items():
     material=int(bin_id)%3
     dimensions=((26,11.2),(20,17.4),(15,17.7))[material]
     SurveyBuilding(faces).emit(pack,skyline_tile,f"Facade{material}",dimensions)
+print(f"Recessed glazing: {bay_count} bays across {len(detailed_buildings)} buildings")
 print(f"Official 3D geometry matches {len(surveyed)} district building IDs")
 # Duffy Square's red TKTS stairs face south. The elevation is a visual approximation.
 stair_ground=project(-73.98504,40.75914)
@@ -251,6 +269,14 @@ def junction(street):
 gates=[junction("W "+str(i)+" St") for i in (47,46,45,44,43,42)]
 start=inset(gates[0],gates[1],.15)
 heading=math.atan2(gates[1][0]-start[0],start[1]-gates[1][1])
+for block,(a,b) in enumerate(zip(gates,gates[1:])):
+    length=math.dist(a,b);dx,dz=(b[0]-a[0])/length,(b[1]-a[1])/length
+    for j,(t,side,stand) in enumerate(((.29,1,True),(.67,-1,True),(.45,(-1)**block,False))):
+        pos=Point(inset(a,b,t));end=(pos.x+dz*side*47,pos.y-dx*side*47)
+        crossing=LineString([pos,end]).intersection(road.boundary)
+        if crossing.is_empty:continue
+        curb=nearest_points(pos,crossing)[1];offset=side*(2.45 if stand else 3.5)
+        sidewalk_fixture(curb.x+dz*offset,curb.y-dx*offset,dx,dz,block*3+j,stand,road,footprints,fixtures,panel,pack,tile)
 people,parked,loop=populate(domain,road,footprints,fixtures,centerlines)
 obstacles=[]
 for poly in [*footprints,*fixtures]:

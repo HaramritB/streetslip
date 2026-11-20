@@ -15,6 +15,8 @@ Shader "StreetSlip/Wet Asphalt"
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE
+            #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fog
             #pragma multi_compile _ _ADDITIONAL_LIGHTS
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
@@ -37,7 +39,13 @@ Shader "StreetSlip/Wet Asphalt"
                 half fine=SAMPLE_TEXTURE2D(_Roughness,sampler_Roughness,f.uv).r;
                 half broad=SAMPLE_TEXTURE2D(_Roughness,sampler_Roughness,f.uv*.13).r;
                 float3 view=SafeNormalize(GetWorldSpaceViewDir(f.world));
-                half3 diffuse=grain*half3(.40h,.44h,.50h)+half3(.011h,.013h,.019h);
+                // World-aligned aggregate stays continuous across survey triangles. A second
+                // sample breaks the four-metre repeat. Mips retain calm distant pavement.
+                half3 grit=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,float2(-f.uv.y,f.uv.x)*3.82+.37).rgb;
+                half micro=dot(grit,half3(.22h,.70h,.08h));
+                half3 base=grain*lerp(.64h,1.22h,saturate(micro*2.8h))*(.70h+broad*.48h);
+                Light key=GetMainLight(TransformWorldToShadowCoord(f.world));
+                half3 diffuse=base*(half3(.24h,.26h,.29h)+key.color*saturate(key.direction.y)*key.shadowAttenuation*.64h);
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint count=GetAdditionalLightsCount();
                 for(uint j=0;j<count;j++)

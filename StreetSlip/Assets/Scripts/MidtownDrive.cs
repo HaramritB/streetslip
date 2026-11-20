@@ -109,7 +109,7 @@ namespace StreetSlip
                 var mesh=CreateMesh(surface,raw,indices);
                 transient.Add(mesh);node.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=node.AddComponent<MeshRenderer>();renderer.sharedMaterial=materials[surface];
-                if (!vehicle) renderer.shadowCastingMode=ShadowCastingMode.Off;
+                if (!vehicle && !group.StartsWith("relief_")) renderer.shadowCastingMode=ShadowCastingMode.Off;
             });
         }
 
@@ -139,9 +139,9 @@ namespace StreetSlip
             RenderSettings.ambientGroundColor=new Color(.22f,.20f,.22f);
             var sky=Resources.Load<Material>("RuntimeSky");
             if(sky)RenderSettings.skybox=sky;
-            var sun=Child("Moonlight",transform).gameObject.AddComponent<Light>();
-            sun.type=LightType.Directional;sun.color=new Color(.76f,.83f,1f);sun.intensity=1.65f;sun.shadows=LightShadows.Soft;
-            sun.transform.rotation=Quaternion.Euler(54,-35,0);
+            var sun=Child("Evening sun",transform).gameObject.AddComponent<Light>();
+            sun.type=LightType.Directional;sun.color=new Color(1f,.89f,.78f);sun.intensity=1.25f;sun.shadows=LightShadows.Soft;
+            sun.transform.rotation=Quaternion.Euler(29,-57,0);
             // Billboard spill along the Seventh Avenue corridor. These lights illuminate
             // the moving cars and the people beneath the emissive signs.
             for(int i=0;i<drive.Map.gates.Length;i++)

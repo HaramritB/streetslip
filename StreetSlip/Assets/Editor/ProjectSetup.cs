@@ -50,8 +50,8 @@ namespace StreetSlip.Editor
             var sky=AssetDatabase.LoadAssetAtPath<Material>(skyPath);
             if(!sky){sky=new Material(Shader.Find("Skybox/Panoramic"));AssetDatabase.CreateAsset(sky,skyPath);}
             sky.SetTexture("_MainTex",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/Midtown/AfterRain.hdr"));
-            sky.SetFloat("_Exposure",.36f);sky.SetFloat("_Rotation",105);
-            sky.SetColor("_Tint",new Color(.34f,.43f,.6f));EditorUtility.SetDirty(sky);
+            sky.SetFloat("_Exposure",1.16f);sky.SetFloat("_Rotation",48);
+            sky.SetColor("_Tint",new Color(.48f,.53f,.61f));EditorUtility.SetDirty(sky);
             if(!AssetDatabase.IsValidFolder("Assets/Resources/Surfaces"))
                 AssetDatabase.CreateFolder("Assets/Resources","Surfaces");
             foreach(var surface in JsonUtility.FromJson<Palette>(Resources.Load<TextAsset>("Midtown/Materials").text).materials)

@@ -54,5 +54,24 @@ def bake():
                 lit_pane(rgb, emission, np.s_[y+247:y+383,x+48:x+197], rng.choice(tones))
     save_photo(3, rgb, emission)
 
+    # Eight individual glazed bays keep photographed blinds and interior detail in the recesses.
+    panes=Image.new('RGB',(1024,512));lit=Image.new('RGB',panes.size)
+    office=Image.open(SOURCES/'building_office11.png').convert('RGB')
+    for i in range(8):
+        x=(i*97+10)%940;y=(19,191,364,534)[i%4]
+        crop=office.crop((x,y,x+85,y+89)).resize((256,256),Image.Resampling.LANCZOS)
+        at=((i%4)*256,(i//4)*256);panes.paste(crop,at)
+        if i in (1,4,7):
+            a=np.asarray(crop,dtype=float);lit.paste(Image.fromarray(np.uint8(a*np.array([.92,.72,.49]))),at)
+    panes.save(OUT/'BayGlass.jpg',quality=92);lit.save(OUT/'BayLights.jpg',quality=92)
+
+    for index,name in enumerate(('office4','office2','hsp'),4):
+        image=Image.open(SOURCES/f'building_{name}.png').convert('RGB')
+        source=np.asarray(image,dtype=float)
+        # Retain the cooler glass, brick and limestone colors of the photographs.
+        light=np.zeros_like(source);blue=source[:,:,2];red=source[:,:,0]
+        glass=np.clip((blue-red+8)/50,0,1)*np.clip((source.mean(axis=2)-50)/180,0,1)
+        light[:]=glass[:,:,None]*np.array([101,136,149]);save_photo(index,source,light)
+
 if __name__ == "__main__":
     bake()
