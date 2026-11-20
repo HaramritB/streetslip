@@ -3,17 +3,61 @@ import math
 from shapely.geometry import Polygon
 
 
-def marquees(a,b,height,style,store,panel,inset):
+def marquees(a,b,height,style,store,panel,inset,pack,tile,road,fixtures):
     length=math.dist(a,b)
     nx,nz=(b[1]-a[1])/length,(a[0]-b[0])/length
+    group=tile(*inset(a,b,.5))
     def point(t,depth):
-        x,z=inset(a,b,t);return x+nx*depth,z+nz*depth
-    # Continuous fascia with visible returns, canopy soffit and bulbs along its lip.
-    for j in range(max(1,round(length/15))):
-        n=max(1,round(length/15));l=(j+.025)/n;r=(j+.975)/n
-        brand=(store+j)%10;left,right=point(l,1.12),point(r,1.12)
-        panel(left,right,3.05,4.45,'Retail'+str(brand));panel(point(l,.06),left,3,4.48,'Frame');panel(right,point(r,.06),3,4.48,'Frame')
-        panel(left,right,2.94,3.04,'CanopyLight');panel(left,right,4.46,4.60,'Frame')
+        x,z=inset(a,b,t)
+        return x+nx*depth,z+nz*depth
+    def deck(corners,material):
+        vertices=[]
+        for t,y,depth in corners:
+            x,z=point(t,depth)
+            vertices.append((x,y,z))
+        pack.quad(group,material,vertices)
+    def display(l,r):
+        # Project the display cases around a recessed door. The windows and door
+        # stay at different depths even at an oblique angle from the road.
+        front=.66
+        corners=[point(l,0),point(r,0),point(r,front),point(l,front)]
+        shape=Polygon(corners)
+        if road.intersects(shape.buffer(.10)):return
+        fixtures.append(shape)
+        panel(point(l,front),point(r,front),.14,.47,'Metal')
+        panel(point(l,front),point(r,front),.47,2.76,'Interior'+str(store%3))
+        for t in (l,(l+r)/2,r-.075/length):
+            panel(point(t,front+.018),point(t+.075/length,front+.018),.47,2.82,'Frame')
+        panel(point(l,0),point(l,front),.14,2.82,'Chrome')
+        panel(point(r,front),point(r,0),.14,2.82,'Chrome')
+        panel(point(l,front),point(r,front),2.76,2.82,'Frame')
+        deck([(l,2.82,0),(r,2.82,0),(r,2.82,front),(l,2.82,front)],'Metal')
+
+    n=max(1,round(length/15))
+    for j in range(n):
+        l=(j+.025)/n;r=(j+.975)/n
+        brand=(store+j)%10
+        entry=(l+r)*.5
+        if (r-l)*length>5:
+            display(l,entry-.85/length)
+            display(entry+.85/length,r)
+        theater=brand in (1,7)
+        reach=2.65 if theater else 1.12
+        left,right=point(l,reach),point(r,reach)
+        panel(left,right,3.05,4.45,'Retail'+str(brand))
+        panel(point(l,.06),left,3,4.48,'Frame')
+        panel(right,point(r,.06),3,4.48,'Frame')
+        deck([(l,3,reach),(r,3,reach),(r,3,.06),(l,3,.06)],'SteelCounter')
+        deck([(l,4.48,.06),(r,4.48,.06),(r,4.48,reach),(l,4.48,reach)],'Metal')
+        panel(left,right,2.94,3.04,'CanopyLight')
+        panel(left,right,4.46,4.60,'Frame')
+        if theater:
+            # A row of separate downlights under the Broadway theater canopy.
+            lamps=max(3,int((r-l)*length/.62))
+            for k in range(lamps):
+                t=l+(k+.5)*(r-l)/lamps;w=.075/length
+                deck([(t-w,2.97,reach-.24),(t+w,2.97,reach-.24),
+                      (t+w,2.97,reach-.42),(t-w,2.97,reach-.42)],'CanopyLight')
     # Projecting blades and theater boxes are visible down the street from the car.
     if length>8 and height>10:
         left,right=point(.20,.2),point(.20,2.3)

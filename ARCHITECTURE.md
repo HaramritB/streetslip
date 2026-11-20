@@ -14,7 +14,7 @@ Curbs, buildings and street furniture use baked horizontal collision edges. Stre
 
 ## Rendering and coordinates
 
-The player can right-drag to turn the Unity chase camera toward rooftops and recentre by releasing. The local origin is near 40.757982° N, 73.985539° W. X increases east, Z south, and Y up. The Unity adapter flips Z and triangle winding. The shared .bytes files contain indexed vertices, normals and UVs grouped by material and district tile. Unity draws visible residents and traffic using instancing. Characters use one idle pose and eight sampled walking poses per model. A lower-detail chassis serves parked cars and moving opponents. Both car meshes derive from the same licensed BMW source.
+The player can right-drag to turn the Unity chase camera toward rooftops and recentre by releasing. The local origin is near 40.757982° N, 73.985539° W. X increases east, Z south, and Y up. The Unity adapter flips Z and triangle winding. The shared .bytes files contain indexed vertices, normals and UVs grouped by material and district tile. Unity draws visible residents and traffic using instancing. Eight characters each have one idle, eight walking, five talking and four listening poses. Conversation partners face one another and alternate roles. Moving and parked cars share the same two traffic meshes, the BMW and Car Concept.
 
 A 448 × 252 mirrored camera renders nearby architecture and signs into the wet-road shader. The photographed asphalt has a diffuse aggregate surface. Separate shallow pool meshes near mapped curbs sample the reflection with angle-dependent water reflectance, and the dry surface never samples the mirror. The panorama used for the sky is Poly Haven’s Kloppenheim 06 (Pure Sky). The primary camera handles the HDR environment response, dusk illumination, bloom and tone mapping. The second macOS presentation under Native/ uses SceneKit and its own HUD. Both players use identical C# physics and district assets.
 
@@ -31,9 +31,11 @@ python3 Tools/Assets/validate_population.py
 python3 Tools/Assets/validate_streets.py
 ```
 
-The Blender importers in Tools/Assets convert source geometry. Pass the BMW OBJ to prepare_bmw.py with Blender's trailing `--` argument, then repeat with `--traffic-lod`. prepare_people.py and crowd_atlas.py take the Rocketbox repository root at the revision in the manifest. Both select the same six adults in stable material order. prepare_facades.py takes the source Poly Haven glTF. Normal builds use the checked-in conversions and require neither Blender nor the original asset downloads.
+The Blender importers in Tools/Assets convert source geometry. Pass the BMW OBJ to prepare_bmw.py with Blender's trailing `--` argument, then repeat with `--traffic-lod`. prepare_people.py and crowd_atlas.py take the Rocketbox repository root at the revision in the manifest. Both select the same eight adults in stable material order. prepare_facades.py takes the source Poly Haven glTF. Normal builds use the checked-in conversions and require neither Blender nor the original asset downloads.
 
-Four original CC0 exterior photographs are archived under Sources/Architecture/Urban. Run `python3 Tools/Assets/upper_stories.py` to reproduce their colour and emission maps. The district bake uses their window spacing to set the floor heights. The arched masonry is reserved for buildings below 48 metres.
+Seven original CC0 exterior photographs are archived under Sources/Architecture/Urban. Run `python3 Tools/Assets/upper_stories.py` to reproduce their colour and emission maps. The district bake uses their window spacing to set the floor heights. The arched masonry is reserved for buildings below 48 metres.
+
+Run prepare_concept.py in Blender with the Khronos Car Concept GLB to rebuild the alternate chassis.
 
 ## Survey geometry and streets
 
@@ -44,3 +46,5 @@ The district builder matches a survey BIN to a current footprint if the overlap 
 The connected roadbed is the union of NYC pavement and intersection polygons inside the driveable bounds. The game uses the same boundary for pavement, curbs, contacts and its minimap. Markings and puddles are clipped to the road. Curb crossings and lamps are placed relative to the surveyed curb edge. The cook checks exported triangles against the original polygons. The actor simulation still follows a level road surface.
 
 The survey supplies building shape, position and road boundaries. The source photographs for windows and storefronts are representative facades, and the signs are original game artwork. Street View imagery is excluded from baking under the standard Google Maps Platform restrictions.
+
+Along Broadway and Seventh Avenue, window_bays.py replaces sections of 37 street-facing surveyed buildings with 4,199 modeled bays. Glazing sits 22–59 cm behind the wall plane. Sills, mullions and wall returns follow each facade plane and stop at the surveyed edges. The surveyed silhouette and the ground collision outline remain the basis for both players.

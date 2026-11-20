@@ -156,6 +156,7 @@ for s in centerlines:
 survey=load_survey(ROOT/"Sources/NYC/midtown-3d.json.gz")
 surveyed=set();bay_count=0;detailed_buildings=set()
 avenue=unary_union([line for label,line in road_names if label in ("7 Ave","BROADWAY")])
+campaign_positions=[[] for _ in range(14)]
 rng=random.Random(1029);facade_count=0;posters=0
 for row in buildings:
     raw=geometry(row)
@@ -216,7 +217,8 @@ for row in buildings:
             frontage=model.facade_height(mid,h) if model else h
             style=int(row['bin'])%5
             if core<56 and abs(mid.y)<245 and near<22 and length>5 and h>6:
-                marquees(a,b,frontage,style,int(row['bin'])%10,panel,inset)
+                shop=(int(row['bin'])+round(mid.x/7)+round(mid.y/9))%10
+                marquees(a,b,frontage,style,shop,panel,inset,pack,tile,road,fixtures)
             if core<54 and abs(mid.y)<220 and near<26 and length>4.2 and frontage>10:
                 bottom=5.3
                 for deck in range(3):
@@ -228,7 +230,14 @@ for row in buildings:
                     count=max(1,round(length/(12,22,15,26,18)[style]))
                     for idx in range(count):
                         aa=inset(left,right,(idx+.012)/count);bb=inset(left,right,(idx+.988)/count)
-                        panel(aa,bb,bottom,bottom+height,"Poster"+str((posters*7+5*idx+int(row["bin"]))%14),offset=.39)
+                        x,z=inset(aa,bb,.5)
+                        position=(x,bottom+height*.5,z)
+                        first=(posters+5*idx+int(row['bin']))%14
+                        # Prefer artwork unseen nearby, including the other side of a corner.
+                        candidates=[(first+i)%14 for i in range(14)]
+                        art=max(candidates,key=lambda i:min((math.dist(position,q) for q in campaign_positions[i]),default=10000))
+                        campaign_positions[art].append(position)
+                        panel(aa,bb,bottom,bottom+height,"Poster"+str(art),offset=.39)
                     posters+=1;bottom+=height+.64
         if row['bin']=='1022581':
             # The slender northern end of One Times Square carries the stacked screens.

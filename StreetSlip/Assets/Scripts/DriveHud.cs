@@ -23,8 +23,9 @@ namespace StreetSlip
         static void Line(Vector2 a,Vector2 b,float width,Color color)
         {
             var old=GUI.matrix;
-            GUIUtility.RotateAroundPivot(Mathf.Atan2(b.y-a.y,b.x-a.x)*Mathf.Rad2Deg,a);
-            Box(new Rect(a.x,a.y-width/2,Vector2.Distance(a,b),width),color);GUI.matrix=old;
+            var turn=Quaternion.Euler(0,0,Mathf.Atan2(b.y-a.y,b.x-a.x)*Mathf.Rad2Deg);
+            GUI.matrix=old*Matrix4x4.TRS(a,turn,Vector3.one);
+            Box(new Rect(0,-width/2,Vector2.Distance(a,b),width),color);GUI.matrix=old;
         }
         static string TimeSpanClock(float time) => ((int)time/60).ToString("00")+":"+(time%60).ToString("00.00");
         public void Draw()

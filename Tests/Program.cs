@@ -11,16 +11,21 @@ var map=Read<District>("District");
 void Check(bool ok,string message){if(!ok)throw new Exception(message);Console.WriteLine("PASS  "+message);}
 var palette=Read<Palette>("Materials").materials.ToDictionary(m=>m.name);
 var groups=new HashSet<string>();
-foreach(string name in new[]{"TimesSquare","BMW1M","Residents","Traffic"})
+var poses=new HashSet<string>();
+foreach(string name in new[]{"TimesSquare","BMW1M","Residents","Traffic","Concept"})
 {
     int triangles=0;
     using var f=File.OpenRead(Path.Combine(assets,name+".bytes"));
     MeshContent.Read(f,(g,m,v,i)=>{
         if(!palette.ContainsKey(m) || i.Any(n=>n<0 || n>=v.Length/8) || v.Any(n=>!float.IsFinite(n)) || i.Length%3!=0)throw new Exception("Invalid mesh "+g);
-        if(name=="BMW1M")groups.Add(g);triangles+=i.Length/3;
+        if(name=="BMW1M")groups.Add(g);
+        if(name=="Residents")poses.Add(g);
+        triangles+=i.Length/3;
     });
     Check(triangles>10000,name+" has "+triangles+" validated triangles");
 }
+Check(map.people.Select(p=>p.model).Distinct().All(model=>Enumerable.Range(0,18).All(pose=>poses.Contains($"p{model}_{pose}"))),
+    "every placed resident has idle, walk, talk and listen poses");
 Check(Read<WheelSet>("Wheels").wheels.Length==4 && groups.Count==5,"independent body and four wheel assemblies");
 foreach(var m in palette.Values)
 foreach(var f in new[]{m.texture,m.emissionMap,m.roughnessMap})if(!string.IsNullOrEmpty(f)&&!File.Exists(Path.Combine(assets,f)))throw new Exception(f);

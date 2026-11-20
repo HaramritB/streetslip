@@ -33,3 +33,15 @@ https://data.cityofnewyork.us/d/tnru-abg2
 
 Kloppenheim 06 (Pure Sky) by Greg Zaal and Jarod Guest, CC0 via Poly Haven.
 https://polyhaven.com/a/kloppenheim_06_puresky
+
+Car Concept by Eric Chadwick, Darmstadt Graphics Group GmbH (2024).
+Licensed under Creative Commons Attribution 4.0 International.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+https://creativecommons.org/licenses/by/4.0/
+Scaled, decimated and rematerialed for traffic. Logos and trademarks excluded from the license.
+
+Barlow Condensed by the Barlow Project Authors. See Barlow-OFL.txt.
+Poster photographs from Pexels, adapted with original layouts and lettering.
+https://www.pexels.com/photo/70497/  https://www.pexels.com/photo/302899/
+https://www.pexels.com/photo/4133141/  https://www.pexels.com/photo/1148496/
+https://www.pexels.com/photo/1029604/
